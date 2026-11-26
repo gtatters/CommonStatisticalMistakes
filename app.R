@@ -784,10 +784,17 @@ ui <- fluidPage(
                         value = 80, min = 20, max = 300, step = 10),
             sliderInput("t14_true_b", "True slope (\u03b2):",
                         value = 1.0, min = 0.1, max = 3.0, step = 0.1),
-            sliderInput("t14_err_x",  "Measurement error in X:",
+            sliderInput("t14_bio",    "Biological variation in Y (real differences between individuals):",
+                        value = 0.8, min = 0, max = 2.0, step = 0.1),
+            sliderInput("t14_err_x",  "Measurement error in X (instrument / observer noise):",
                         value = 0.5, min = 0, max = 2.0, step = 0.1),
-            sliderInput("t14_err_y",  "Measurement error in Y:",
+            sliderInput("t14_err_y",  "Measurement error in Y (instrument / observer noise):",
                         value = 0.2, min = 0, max = 2.0, step = 0.1),
+            p(style = "font-size:13px; color:#555;",
+              "How to tell them apart: measure the same individual twice. ",
+              strong("Biological variation"), " stays (that animal really is different). ",
+              strong("Measurement error"), " changes from one reading to the next. ",
+              "A regression cannot separate the two; both show up as scatter around the line."),
             actionButton("t14_new",   "Resample"),
             checkboxInput("t14_rma",  "Show RMA (Model II) regression line", FALSE),
             hr(),
@@ -2129,14 +2136,15 @@ server <- function(input, output, session) {
     beta   <- input$t14_true_b
     err_x  <- input$t14_err_x
     err_y  <- input$t14_err_y
+    bio    <- input$t14_bio                       # biological variation in Y (real, repeatable)
     # True underlying variables
     x_true <- rnorm(n, 0, 1)
-    y_true <- beta * x_true + rnorm(n, 0, 0.8)   # residual SD = 0.8
-    # Add measurement error
+    y_true <- beta * x_true + rnorm(n, 0, bio)
+    # Add measurement error (changes every time you measure)
     x_obs  <- x_true + rnorm(n, 0, err_x)
     y_obs  <- y_true + rnorm(n, 0, err_y)
     list(x_true=x_true, y_true=y_true, x_obs=x_obs, y_obs=y_obs,
-         beta=beta, err_x=err_x, err_y=err_y, n=n)
+         beta=beta, err_x=err_x, err_y=err_y, bio=bio, n=n)
   })
   
   output$t14_scatter <- render_base("t14_scatter", session, function() {
@@ -2191,7 +2199,7 @@ server <- function(input, output, session) {
     nsim <- 400; b_vec <- numeric(nsim)
     for (i in seq_len(nsim)) {
       xt <- rnorm(d$n, 0, 1)
-      yt <- d$beta * xt + rnorm(d$n, 0, 0.8)
+      yt <- d$beta * xt + rnorm(d$n, 0, d$bio)
       xo <- xt + rnorm(d$n, 0, d$err_x)
       yo <- yt + rnorm(d$n, 0, d$err_y)
       b_vec[i] <- coef(lm(yo ~ xo))[2]
