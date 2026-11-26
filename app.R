@@ -2198,13 +2198,21 @@ server <- function(input, output, session) {
     }
     b_rma_theory <- d$beta / (1 + (d$err_x^2) / (1 + d$err_y^2 / d$beta^2 + 0.001))
     
+    # Bin first so we know the tallest bar, then leave headroom for the legend
+    h        <- hist(b_vec, breaks = 30, plot = FALSE)
+    xlim     <- range(c(h$breaks, d$beta))
+    xlim     <- xlim + c(-1, 1) * diff(xlim) * 0.05   # small side padding
+    ylim     <- c(0, max(h$counts) * 1.40)             # 40% headroom keeps legend clear of bars
+    line_top <- max(h$counts) * 1.08                   # vertical lines stop below the legend
+    
     par(mar=c(4.5,4.5,3,1), cex.axis=1.1, cex.lab=1.2, cex.main=1.2)
-    hist(b_vec, breaks=30, col=adjustcolor(orange,0.65), border="white",
-         xlim=c(min(b_vec) * 0.9, d$beta * 1.1),
+    plot(h, col=adjustcolor(orange,0.65), border="white",
+         xlim=xlim, ylim=ylim,
          xlab="Estimated OLS slope", ylab="Frequency",
-         main="Distribution of OLS slope estimates\nacross repeated studies", cex.main=1.1)
-    abline(v=d$beta,      col=blue,     lwd=2.5, lty=2)
-    abline(v=mean(b_vec), col=orange,   lwd=2.5)
+         main="Distribution of OLS slope estimates\nacross repeated studies",
+         cex.main=1.1, las=1, bty="l")
+    segments(d$beta,      0, d$beta,      line_top, col=blue,   lwd=2.5, lty=2)
+    segments(mean(b_vec), 0, mean(b_vec), line_top, col=orange, lwd=2.5)
     legend("topright", bty="n", cex=0.95, lty=c(2,1), lwd=2.5, col=c(blue,orange),
            legend=c(paste0("True \u03b2 = ",d$beta),
                     paste0("Mean OLS b = ",round(mean(b_vec),3))))
